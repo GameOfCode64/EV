@@ -2,51 +2,55 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-
-const links = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/search", label: "Find Stations" },
-  { href: "/bookings", label: "Bookings" },
-  { href: "/owner", label: "Owner" },
-];
+import { BatteryCharging } from "lucide-react";
 
 export function AppNav() {
   const pathname = usePathname();
+
+  const items = [
+    { label: "Dashboard", href: "/" },
+    { label: "Find Station", href: "/find-station" },
+    { label: "Bookings", href: "/bookings" },
+    { label: "Wallet", href: "/wallet" },
+    { label: "Rewards", href: "/rewards" },
+    { label: "Profile", href: "/profile" },
+  ];
+
   return (
-    <header className="w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="font-semibold text-foreground text-balance">
-          EV Charge Pro
-        </Link>
-        <nav className="hidden md:flex items-center gap-2">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cn(
-                "px-3 py-2 rounded-md text-sm transition-colors",
-                pathname?.startsWith(l.href)
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/login">
-            <Button variant="ghost" size="sm">
-              Log in
-            </Button>
-          </Link>
-          <Link href="/sign-up">
-            <Button size="sm">Sign up</Button>
-          </Link>
-        </div>
-      </div>
-    </header>
+    <nav className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between">
+      {/* Brand */}
+      <Link
+        href="/"
+        className="flex items-center gap-2"
+        aria-label="EV Dashboard Home"
+      >
+        <BatteryCharging className="h-5 w-5 text-primary" aria-hidden="true" />
+        <span className=" text-primary font-bold">EV</span>
+      </Link>
+
+      {/* Menu */}
+      <ul className="flex items-center gap-2">
+        {items.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
+
+export default AppNav;
