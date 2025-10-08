@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String?    @unique
+  phone             String?    @unique
+  name              String?
+  role              Role       @default(user)
+  passwordHash      String? // optional if using OTP-only
+  cars              Car[]
+  wallet            Wallet?
+  points            Int        @default(0)
+  freeCredits       Int        @default(0)
+  referrals         Referral[]
+  invitedReferrals  Referral[] @relation("Inviter")
+  receivedReferrals Referral[] @relation("Invitee")
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  bookings          Booking[]
+  Station           Station[]
+  Reward            Reward[]
+  Review            Review[]
+  AuditLog          AuditLog[]
+}
+
+model Car {
+  id             String   @id @default(cuid())
+  user           User     @relation(fields: [userId], references: [id])
+  userId         String
+  name           String
+  model          String
+  registration   String
+  batteryPercent Int
+  healthScore    Int
+  createdAt      DateTime @default(now())
+}
+
+model Station {
+  id        String    @id @default(cuid())
+  owner     User      @relation(fields: [ownerId], references: [id])
+  ownerId   String
+  name      String
+  latitude  Float
+  longitude Float
+  address   String
+  chargers  Charger[]
+  reviews   Review[]
+  createdAt DateTime  @default(now())
+  Booking   Booking[]
+
+  @@index([latitude, longitude])
+}
+
+model Charger {
+  id          String      @id @default(cuid())
+  station     Station     @relation(fields: [stationId], references: [id])
+  stationId   String
+  type        ChargerType
+  pricePerKwh Float
+  isFast      Boolean
+  slots       Slot[]
+  Booking     Booking[]
+
+  @@index([type])
+  @@index([pricePerKwh])
+}
+
+model Slot {
+  id          String    @id @default(cuid())
+  charger     Charger   @relation(fields: [chargerId], references: [id])
+  chargerId   String
+  isAvailable Boolean   @default(true)
+  Booking     Booking[]
+
+  @@index([isAvailable])
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  user      User          @relation(fields: [userId], references: [id])
+  userId    String
+  station   Station       @relation(fields: [stationId], references: [id])
+  stationId String
+  charger   Charger       @relation(fields: [chargerId], references: [id])
+  chargerId String
+  slot      Slot?         @relation(fields: [slotId], references: [id])
+  slotId    String?
+  startTime DateTime
+  endTime   DateTime?
+  status    BookingStatus @default(PENDING)
+  amount    Float
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status])
+  @@index([userId])
+  @@index([stationId])
+}
+
+model Wallet {
+  id           String        @id @default(cuid())
+  user         User          @relation(fields: [userId], references: [id])
+  userId       String        @unique
+  balance      Float         @default(0)
+  transactions Transaction[]
+}
+
+model Transaction {
+  id        String          @id @default(cuid())
+  wallet    Wallet          @relation(fields: [walletId], references: [id])
+  walletId  String
+  type      TransactionType
+  amount    Float
+  metadata  Json?
+  createdAt DateTime        @default(now())
+}
+
+model Reward {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model Referral {
+  id           String   @id @default(cuid())
+  inviter      User     @relation("Inviter", fields: [inviterId], references: [id])
+  inviterId    String
+  invitee      User?    @relation("Invitee", fields: [inviteeId], references: [id])
+  inviteeId    String?
+  createdAt    DateTime @default(now())
+  referredUser User?    @relation(fields: [userId], references: [id])
+  userId       String?
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  station   Station  @relation(fields: [stationId], references: [id])
+  stationId String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model OtpToken {
+  id        String   @id @default(cuid())
+  email     String?
+  phone     String?
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([phone])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  user
+  station_owner
+  admin
+}
+
+enum ChargerType {
+  NORMAL
+  FAST
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TransactionType {
+  TOPUP
+  PAYMENT
+  WITHDRAW
+  REFUND
+}
